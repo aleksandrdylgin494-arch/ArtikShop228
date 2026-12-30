@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Оформление заказа — ARTIKSHOP{% endblock %}
+{% block content %}
+<section class="container section">
+  <h1>Оформление заказа</h1>
+  <form method="post" action="/pay/robokassa" class="panel pad form-stack" style="max-width:560px">
+    <label>ID товара <input type="number" name="product_id" value="{{ request.query_params.get('product_id', '') }}" required></label>
+    <label>Количество <input type="number" name="quantity" value="1" min="1" max="99" required></label>
+    <label>Ваше имя <input type="text" name="buyer_name" required></label>
+    <label>Email (для чека НПД) <input type="email" name="buyer_email" required></label>
+    <label>Telegram ID (необяз.) <input type="text" name="buyer_telegram_id"></label>
+    <label>Промокод <input type="text" name="promocode"></label>
+    <label>Способ оплаты
+      <select name="payment_method">
+        <option value="robokassa">Robokassa (на сайте)</option>
+        <option value="stars">Telegram Stars (внутри Telegram)</option>
+      </select>
+    </label>
+    <label>Комментарий / ТЗ <textarea name="comment" rows="3"></textarea></label>
+    <label class="checkbox-row">
+      <input type="checkbox" name="accepted_offer" value="1" required>
+      <span>Принимаю условия <a href="/legal/offer">публичной оферты</a> и <a href="/legal/consent">согласия на обработку ПД</a>.</span>
+    </label>
+    <button type="submit" class="btn-chrome">Оплатить</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+artikshop.ru {
+    encode gzip zstd
+
+    @blocked path /uploads/* /.env* /.git*
+    respond @blocked 403
+
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    }
+
+    reverse_proxy 127.0.0.1:8000
+}

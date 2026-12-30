@@ -1,0 +1,6 @@
+{
+  "name": "ARTIKSHOP",
+  "description": "Премиальный цифровой магазин и панель управления ARTIKSHOP: каталог товаров и услуг, корзина, оформление заказов (Robokassa и Telegram Stars), чеки НПД, поддержка, правовые разделы и полный комплект кода для развёртывания на VPS (FastAPI + PostgreSQL + aiogram 3).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

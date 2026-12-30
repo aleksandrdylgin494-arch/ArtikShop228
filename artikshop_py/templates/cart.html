@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Корзина — ARTIKSHOP{% endblock %}
+{% block content %}
+<section class="container section">
+  <h1>Корзина</h1>
+  <div id="cart-items" class="stack"></div>
+  <div class="panel pad" style="margin-top:20px;max-width:420px">
+    <div class="row"><span>Итого:</span><strong id="cart-total" class="price">0 ₽</strong></div>
+    <a href="/checkout" class="btn-chrome" style="display:block;text-align:center;margin-top:16px">Перейти к оформлению</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{% block title %}{{ design.brand_name or 'ARTIKSHOP' }} — Премиальный цифровой магазин{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand">
+        <img src="/static/icons/crown.svg" alt="Корона" class="crown-icon">
+        <span class="chrome-text">{{ design.brand_name or 'ARTIKSHOP' }}</span>
+      </a>
+      <nav class="nav-links">
+        <a href="/">Главная</a>
+        <a href="/catalog">Каталог</a>
+        <a href="/services">Услуги</a>
+        <a href="/profile">Профиль</a>
+        <a href="/support">Поддержка</a>
+      </nav>
+      <a href="/cart" class="btn-chrome">Корзина (<span id="cart-count">0</span>)</a>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand"><img src="/static/icons/crown.svg" alt="" class="crown-icon"><span>{{ design.brand_name or 'ARTIKSHOP' }}</span></div>
+        <p class="muted">{{ design.slogan }}</p>
+        <p class="muted">Самозанятый (НПД). {% if settings.seller_full_name %}{{ settings.seller_full_name }}{% endif %}{% if settings.seller_inn %} · ИНН {{ settings.seller_inn }}{% endif %}</p>
+      </div>
+      <div>
+        <h4>Магазин</h4>
+        <div class="footer-links">
+          <a href="/catalog">Каталог</a>
+          <a href="/services">Услуги</a>
+          <a href="/support">Поддержка</a>
+          <a href="/admin">Панель владельца</a>
+        </div>
+      </div>
+      <div>
+        <h4>Правовые документы</h4>
+        <div class="footer-links footer-legal">
+          {% for slug, doc in legal_pages.items() %}
+          <a href="/legal/{{ slug }}">{{ doc[0] }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="mobile-nav">
+    <a href="/">Главная</a>
+    <a href="/catalog">Каталог</a>
+    <a href="/profile#favorites">Избранное</a>
+    <a href="/cart">Корзина</a>
+    <a href="/profile">Профиль</a>
+  </nav>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

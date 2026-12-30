@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Поддержка — ARTIKSHOP{% endblock %}
+{% block content %}
+<section class="container section">
+  <h1>Поддержка</h1>
+  {% if request.query_params.get('sent') %}<p class="panel pad">Обращение отправлено владельцу.</p>{% endif %}
+  <form method="post" action="/support" enctype="multipart/form-data" class="panel pad form-stack" style="max-width:560px;margin-top:16px">
+    <label>Имя <input type="text" name="buyer_name" required></label>
+    <label>Email или Telegram <input type="text" name="buyer_contact" required></label>
+    <label>Номер заказа (необяз.) <input type="text" name="order_id"></label>
+    <label>Тема <input type="text" name="subject" required></label>
+    <label>Описание <textarea name="message" rows="4" required></textarea></label>
+    <label>Файл <input type="file" name="attachment"></label>
+    <button type="submit" class="btn-chrome">Отправить обращение</button>
+  </form>
+</section>
+{% endblock %}

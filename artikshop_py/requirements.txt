@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+psycopg2-binary
+asyncpg
+python-dotenv
+aiogram>=3.0
+robokassa
+pydantic
+passlib[bcrypt]
+pyotp
+apscheduler
+httpx

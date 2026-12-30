@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Каталог — ARTIKSHOP{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="section-head">
+    <h1>Каталог товаров</h1>
+    <form method="get" action="/catalog" class="search-form">
+      <input type="text" name="q" value="{{ query }}" placeholder="Поиск…">
+      <button type="submit" class="btn-ghost btn-sm">Найти</button>
+    </form>
+  </div>
+  <div class="filter-bar">
+    <a href="/catalog" class="filter-btn {% if not active_category %}active{% endif %}">Все</a>
+    {% for c in categories %}
+    <a href="/catalog?category={{ c.slug }}" class="filter-btn {% if active_category == c.slug %}active{% endif %}">{{ c.name }}</a>
+    {% endfor %}
+  </div>
+  {% if products %}
+  <div class="grid-3">
+    {% for p in products %}
+    <article class="card">
+      <a href="/product/{{ p.id }}" class="card-media">
+        {% if p.image_file_id %}<img src="/media/{{ p.image_file_id }}" alt="{{ p.title }}">{% else %}<span class="media-fallback">{{ p.title }}</span>{% endif %}
+      </a>
+      <div class="card-body">
+        <div class="meta">{{ p.category_name or 'Товар' }}{% if p.is_verified %} · Проверено{% endif %}</div>
+        <h3><a href="/product/{{ p.id }}">{{ p.title }}</a></h3>
+        <p class="muted">{{ p.short_description }}</p>
+        <div class="card-foot">
+          <strong class="price">{{ '%.0f'|format(p.price_rub) }} ₽</strong>
+          <button type="button" class="btn-chrome btn-sm" onclick="addToCart('product', {{ p.id }}, '{{ p.title|e }}', {{ p.price_rub }})">В корзину</button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty">
+    <h3>Каталог пока пуст</h3>
+    <p class="muted">Опубликуйте первый товар в панели владельца.</p>
+    <a href="/admin" class="btn-chrome btn-sm">Перейти в админку</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

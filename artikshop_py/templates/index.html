@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="container hero-inner">
+    <img src="/static/icons/crown.svg" alt="Корона ARTIKSHOP" class="hero-crown">
+    <p class="slogan">{{ design.slogan }}</p>
+    <h1 class="chrome-text hero-title">{{ design.brand_name or 'ARTIKSHOP' }}</h1>
+    <p class="hero-desc">{{ design.hero_description }}</p>
+    <div class="hero-actions">
+      <a href="/catalog" class="btn-chrome">{{ design.primary_cta or 'ОТКРЫТЬ КАТАЛОГ' }}</a>
+      <a href="/services" class="btn-ghost">{{ design.secondary_cta or 'НАШИ УСЛУГИ' }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="section-head">
+    <h2>Каталог</h2>
+    <a href="/catalog" class="link-plain">Все категории →</a>
+  </div>
+  {% if products %}
+  <div class="grid-3">
+    {% for p in products %}
+    <article class="card">
+      <a href="/product/{{ p.id }}" class="card-media">
+        {% if p.image_file_id %}<img src="/media/{{ p.image_file_id }}" alt="{{ p.title }}">{% else %}<span class="media-fallback">{{ p.title }}</span>{% endif %}
+      </a>
+      <div class="card-body">
+        <div class="meta">{% if p.is_verified %}Проверено · {% endif %}Цифровой товар</div>
+        <h3><a href="/product/{{ p.id }}">{{ p.title }}</a></h3>
+        <p class="muted">{{ p.short_description }}</p>
+        <div class="card-foot">
+          <strong class="price">{{ '%.0f'|format(p.price_rub) }} ₽</strong>
+          <button type="button" class="btn-chrome btn-sm" onclick="addToCart('product', {{ p.id }}, '{{ p.title|e }}', {{ p.price_rub }})">В корзину</button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty">
+    <h3>Каталог пока пуст</h3>
+    <p class="muted">Демо-товаров нет. Товары создаёт только владелец через закрытую админку.</p>
+    <a href="/admin" class="btn-chrome btn-sm">Открыть админку</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

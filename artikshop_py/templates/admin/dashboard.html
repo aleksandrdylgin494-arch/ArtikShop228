@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админка — ARTIKSHOP</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="admin-brand">
+        <img src="/static/icons/crown.svg" alt="" class="crown-icon">
+        <span class="chrome-text">ARTIKSHOP</span>
+      </div>
+      <nav class="admin-nav" id="admin-nav">
+        <button data-tab="dashboard" class="active">Главная</button>
+        <button data-tab="orders">Заказы</button>
+        <button data-tab="products">Товары</button>
+        <button data-tab="categories">Категории</button>
+        <button data-tab="services">Услуги</button>
+        <button data-tab="buyers">Покупатели</button>
+        <button data-tab="payments">Платежи</button>
+        <button data-tab="refunds">Возвраты</button>
+        <button data-tab="receipts">Чеки и налоги</button>
+        <button data-tab="promocodes">Промокоды</button>
+        <button data-tab="reviews">Отзывы</button>
+        <button data-tab="support">Поддержка</button>
+        <button data-tab="notifications">Уведомления</button>
+        <button data-tab="stats">Статистика</button>
+        <button data-tab="files">Файлы</button>
+        <button data-tab="staff">Персонал</button>
+        <button data-tab="design">Дизайн</button>
+        <button data-tab="settings">Настройки</button>
+        <button data-tab="audit">Журнал действий</button>
+        <button data-tab="broadcasts">Рассылки</button>
+      </nav>
+      <div class="admin-side-foot">
+        <a href="/" class="btn-ghost btn-sm" style="text-align:center">На сайт</a>
+        <form method="post" action="/admin/logout"><button type="submit" class="btn-ghost btn-sm" style="width:100%">Выйти</button></form>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-header">
+        <button type="button" class="btn-ghost btn-sm mobile-only" onclick="document.getElementById('admin-sidebar').classList.toggle('open')">Меню</button>
+        <h1 id="admin-title">Главная</h1>
+        <div style="display:flex;gap:8px">
+          <a href="/admin/api/export/orders.csv" class="btn-ghost btn-sm">Экспорт CSV</a>
+          <button type="button" class="btn-chrome btn-sm" onclick="loadAdminOverview()">Обновить</button>
+        </div>
+      </header>
+      <main id="admin-content" class="admin-content">
+        <p class="muted">Загрузка данных из PostgreSQL…</p>
+      </main>
+    </div>
+  </div>
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

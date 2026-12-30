@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Статус заказа — ARTIKSHOP{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="panel empty" style="max-width:560px;margin:0 auto">
+    <h1>{% if order and order.status in ('paid','delivered','confirmed') %}Оплата успешна{% else %}Заказ создан{% endif %}</h1>
+    {% if order %}
+    <p class="muted">Заказ #{{ order.id }} · Статус в БД: <strong>{{ order.status }}</strong> · {{ '%.0f'|format(order.total_rub) }} ₽</p>
+    {% endif %}
+    {% if tokens %}
+    <div class="stack" style="margin-top:16px">
+      {% for t in tokens %}
+      <a href="/download/{{ t.token }}" class="btn-chrome btn-sm">Скачать: {{ t.original_name }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <a href="/profile" class="btn-ghost btn-sm" style="margin-top:16px">Мои заказы</a>
+  </div>
+</section>
+{% endblock %}

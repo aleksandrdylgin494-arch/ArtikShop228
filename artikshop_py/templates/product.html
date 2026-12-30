@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ product.title }} — ARTIKSHOP{% endblock %}
+{% block content %}
+<section class="container section">
+  <a href="/catalog" class="link-plain">← Назад в каталог</a>
+  <div class="product-layout">
+    <div class="panel product-media">
+      {% if product.image_file_id %}<img src="/media/{{ product.image_file_id }}" alt="{{ product.title }}">{% else %}<span class="media-fallback">{{ product.title }}</span>{% endif %}
+    </div>
+    <div class="panel pad">
+      <div class="meta">{{ product.category_name or 'Цифровой товар' }}{% if product.is_verified %} · Проверено / Оригинал{% endif %}</div>
+      <h1>{{ product.title }}</h1>
+      <div class="price-lg">{{ '%.0f'|format(product.price_rub) }} ₽</div>
+      <p class="muted">{{ product.full_description }}</p>
+      {% if product.whats_included %}<p class="meta">Что входит: {{ product.whats_included }}</p>{% endif %}
+      <p class="meta">Срок выдачи: {{ product.delivery_term }}</p>
+      <div class="hero-actions" style="margin-top:20px">
+        <a href="/checkout?product_id={{ product.id }}" class="btn-chrome">Купить сейчас</a>
+        <button type="button" class="btn-ghost" onclick="addToCart('product', {{ product.id }}, '{{ product.title|e }}', {{ product.price_rub }})">В корзину</button>
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    <h2>Отзывы ({{ reviews|length }})</h2>
+    {% if reviews %}
+      {% for r in reviews %}
+      <div class="panel pad" style="margin-top:12px">
+        <div class="meta">{{ r.buyer_name }} · Заказ #{{ r.order_id }} · {{ r.rating }}/5</div>
+        <p>{{ r.text }}</p>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Отзывов пока нет. Искусственные отзывы не публикуются.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

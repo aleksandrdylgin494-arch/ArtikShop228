@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход владельца — ARTIKSHOP</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body class="admin-auth-body">
+  <form method="post" action="/admin/login" class="panel pad auth-card form-stack">
+    <div style="text-align:center;margin-bottom:8px">
+      <img src="/static/icons/crown.svg" alt="ARTIKSHOP" class="hero-crown" style="width:52px">
+      <h1 class="chrome-text" style="font-size:20px;margin-top:8px">ПАНЕЛЬ ВЛАДЕЛЬЦА</h1>
+      <p class="muted">Доступ только владельцу (Telegram ID + пароль + 2FA)</p>
+    </div>
+    {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+    <label>Логин <input type="text" name="login" required value="owner"></label>
+    <label>Telegram ID <input type="text" name="telegram_id" required placeholder="Числовой ID"></label>
+    <label>Пароль <input type="password" name="password" required></label>
+    <label>Код 2FA (если включён) <input type="text" name="totp_code" maxlength="6" placeholder="000000"></label>
+    <button type="submit" class="btn-chrome">Войти</button>
+    <a href="/" class="link-plain" style="text-align:center">← Вернуться в магазин</a>
+  </form>
+</body>
+</html>

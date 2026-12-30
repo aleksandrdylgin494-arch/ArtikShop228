@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Услуги — ARTIKSHOP{% endblock %}
+{% block content %}
+<section class="container section">
+  <h1>Услуги ARTIKSHOP</h1>
+  <p class="muted">После оплаты создаётся задача service_tasks. Статусы обновляет владелец.</p>
+  {% if services %}
+  <div class="grid-2" style="margin-top:24px">
+    {% for s in services %}
+    <article class="panel pad">
+      <div class="meta">{{ s.category_name or 'Услуга' }} · {{ s.delivery_term }} · {% if s.accepting_orders %}Приём открыт{% else %}Пауза{% endif %}</div>
+      <h3>{{ s.title }}</h3>
+      <p class="muted">{{ s.full_description or s.short_description }}</p>
+      <div class="card-foot">
+        <strong class="price">{{ '%.0f'|format(s.price_rub) }} ₽</strong>
+        <button type="button" class="btn-chrome btn-sm" {% if not s.accepting_orders %}disabled{% endif %} onclick="addToCart('service', {{ s.id }}, '{{ s.title|e }}', {{ s.price_rub }})">Заказать</button>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty" style="margin-top:24px"><h3>Услуг пока нет</h3><p class="muted">Владелец добавляет услуги через админку.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

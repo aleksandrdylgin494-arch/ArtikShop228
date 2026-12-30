@@ -1,0 +1,14 @@
+[Unit]
+Description=ARTIKSHOP Telegram Bot (aiogram 3)
+After=network.target postgresql.service artikshop.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/artikshop
+EnvironmentFile=/opt/artikshop/.env
+ExecStart=/opt/artikshop/venv/bin/python bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

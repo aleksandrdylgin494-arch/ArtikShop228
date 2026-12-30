@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Ошибка оплаты — ARTIKSHOP{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="panel empty" style="max-width:520px;margin:0 auto">
+    <h1>Оплата не прошла</h1>
+    <p class="muted">{% if order_id %}Заказ #{{ order_id }} ожидает оплаты.{% endif %} Повторите попытку или обратитесь в поддержку.</p>
+    <a href="/checkout" class="btn-chrome btn-sm">Повторить</a>
+  </div>
+</section>
+{% endblock %}

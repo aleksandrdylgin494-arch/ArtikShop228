@@ -1,4 +1,18 @@
 // ARTIKSHOP Storefront Vanilla JS (Cart & UX)
+
+// --- Telegram Mini App: разворачиваем на весь экран и красим под тему -----
+(function initTelegram() {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg) return;
+  try {
+    tg.ready();
+    tg.expand();
+    if (tg.setHeaderColor) tg.setHeaderColor('#040405');
+    if (tg.setBackgroundColor) tg.setBackgroundColor('#040405');
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+  } catch (e) { /* вне Telegram — игнорируем */ }
+})();
+
 function getCart() {
   try { return JSON.parse(localStorage.getItem('artik_cart') || '[]'); } catch { return []; }
 }

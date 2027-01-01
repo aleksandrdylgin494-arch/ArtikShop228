@@ -29,7 +29,18 @@ from auth import (
     verify_totp,
 )
 from db import add_notification, fetch_kv, get_pool, write_audit
-from models import BroadcastIn, CategoryIn, GameIn, ProductIn, PromocodeIn, ServiceIn, ServiceTariffIn, StaffIn
+from models import (
+    AdIn,
+    BroadcastIn,
+    CategoryIn,
+    GameIn,
+    ModerationIn,
+    ProductIn,
+    PromocodeIn,
+    ServiceIn,
+    ServiceTariffIn,
+    StaffIn,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 templates = Jinja2Templates(directory="templates")
@@ -63,7 +74,7 @@ def _row_dict(row: Any) -> dict[str, Any]:
 async def login_page(request: Request):
     if read_session(request):
         return RedirectResponse(url="/admin", status_code=302)
-    return templates.TemplateResponse("admin/login.html", {"request": request, "error": None})
+    return templates.TemplateResponse(request, "admin/login.html", {"request": request, "error": None})
 
 
 @router.post("/login")
@@ -77,6 +88,7 @@ async def login_submit(
     ip = _client_ip(request) or "unknown"
     if not check_rate_limit(ip):
         return templates.TemplateResponse(
+            request,
             "admin/login.html",
             {"request": request, "error": "Слишком много попыток входа. Подождите 5 минут."},
             status_code=429,
@@ -100,7 +112,8 @@ async def login_submit(
         if not (is_owner_login or staff_row) or not tg_ok or not verify_password(password, pwd_hash):
             await write_audit(conn, login, "guest", "login_failed", "admin_auth", "Неверные учётные данные", ip)
             return templates.TemplateResponse(
-                "admin/login.html",
+                request,
+            "admin/login.html",
                 {"request": request, "error": "Доступ запрещён: проверьте логин и пароль."},
                 status_code=403,
             )
@@ -108,7 +121,8 @@ async def login_submit(
         if totp_secret and not verify_totp(totp_secret, totp_code):
             await write_audit(conn, login, "guest", "login_2fa_failed", "admin_auth", "Неверный код 2FA", ip)
             return templates.TemplateResponse(
-                "admin/login.html",
+                request,
+            "admin/login.html",
                 {"request": request, "error": "Неверный код двухфакторной аутентификации (2FA)."},
                 status_code=403,
             )
@@ -147,7 +161,7 @@ async def admin_dashboard(request: Request):
     session = read_session(request)
     if not session or session["role"] != "owner":
         return RedirectResponse(url="/admin/login", status_code=302)
-    return templates.TemplateResponse("admin/dashboard.html", {"request": request, "session": session})
+    return templates.TemplateResponse(request, "admin/dashboard.html", {"request": request, "session": session})
 
 
 @router.get("/api/overview")

@@ -2,12 +2,14 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>{% block title %}{{ design.brand_name or 'ARTIKSHOP' }} — доска объявлений и каталог игр{% endblock %}</title>
   <meta name="description" content="ARTIKSHOP — доска объявлений и каталог игр/товаров. Покупайте и продавайте аккаунты, подписки, услуги.">
+  <meta name="theme-color" content="#040405">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700;800&family=Unbounded:wght@600;700&display=swap">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -82,14 +84,28 @@
   </footer>
 
   <nav class="mobile-nav">
-    <a href="/catalog?q=" class="mn-item">Поиск</a>
-    <a href="/catalog" class="mn-item">Каталог</a>
-    <a href="/sell" class="mn-item mn-accent">Продать</a>
-    <a href="/chats" class="mn-item">Чаты{% if unread_chats %}<span class="nav-badge">{{ unread_chats }}</span>{% endif %}</a>
+    <a href="/catalog" class="mn-item{% if active_nav == 'catalog' %} active{% endif %}">
+      <span class="mn-ico">🛍️</span><span>Каталог</span>
+    </a>
+    <a href="/chats" class="mn-item{% if active_nav == 'chats' %} active{% endif %}">
+      <span class="mn-ico">💬</span><span>Чаты</span>
+      {% if unread_chats %}<span class="nav-badge">{{ unread_chats }}</span>{% endif %}
+    </a>
+    <a href="/sell" class="mn-item mn-accent{% if active_nav == 'sell' %} active{% endif %}">
+      <span class="mn-ico">＋</span><span>Продать</span>
+    </a>
+    <a href="/favorites" class="mn-item{% if active_nav == 'favorites' %} active{% endif %}">
+      <span class="mn-ico">★</span><span>Избранное</span>
+      {% if fav_count %}<span class="nav-badge">{{ fav_count }}</span>{% endif %}
+    </a>
     {% if is_logged_in %}
-    <a href="/profile" class="mn-item">Профиль</a>
+    <a href="/profile" class="mn-item{% if active_nav == 'profile' %} active{% endif %}">
+      <span class="mn-ico">👤</span><span>Профиль</span>
+    </a>
     {% else %}
-    <a href="/login" class="mn-item">Войти</a>
+    <a href="/login" class="mn-item{% if active_nav == 'login' %} active{% endif %}">
+      <span class="mn-ico">👤</span><span>Войти</span>
+    </a>
     {% endif %}
   </nav>
 

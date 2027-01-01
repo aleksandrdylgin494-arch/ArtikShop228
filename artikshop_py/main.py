@@ -100,6 +100,22 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 app.include_router(admin_router)
 
 
+def _active_nav(path: str) -> str:
+    if path.startswith("/catalog") or path.startswith("/ad/"):
+        return "catalog"
+    if path.startswith("/chats") or path.startswith("/chat/"):
+        return "chats"
+    if path.startswith("/sell"):
+        return "sell"
+    if path.startswith("/favorites"):
+        return "favorites"
+    if path.startswith("/profile"):
+        return "profile"
+    if path.startswith("/login"):
+        return "login"
+    return ""
+
+
 async def _base_ctx(request: Request, conn) -> dict:
     design = await fetch_kv(conn, "design_settings")
     settings = await fetch_kv(conn, "settings")
@@ -139,6 +155,7 @@ async def _base_ctx(request: Request, conn) -> dict:
         "bot_username": BOT_USERNAME,
         "deal_warning": settings.get("deal_warning_text", ""),
         "banner_text": settings.get("banner_text", ""),
+        "active_nav": _active_nav(request.url.path),
     }
 
 
@@ -194,7 +211,7 @@ async def home(request: Request):
             "fav_ids": fav_ids,
             "show_banner": True,
         })
-    return templates.TemplateResponse("index.html", ctx)
+    return templates.TemplateResponse(request, "index.html", ctx)
 
 
 @app.get("/auth/tg", response_class=HTMLResponse)
@@ -206,6 +223,7 @@ async def auth_tg(request: Request, token: str = ""):
         uid = await consume_login_token(conn, token) if token else None
     if not uid:
         return templates.TemplateResponse(
+            request,
             "auth_error.html",
             {"request": request, "message": "Ссылка входа недействительна или истекла. Откройте бота и запросите новую."},
             status_code=401,
@@ -235,7 +253,7 @@ async def login_page(request: Request):
     pool = await get_pool()
     async with pool.acquire() as conn:
         ctx = await _base_ctx(request, conn)
-    return templates.TemplateResponse("login.html", ctx, status_code=401)
+    return templates.TemplateResponse(request, "login.html", ctx, status_code=401)
 
 
 @app.get("/catalog", response_class=HTMLResponse)
@@ -307,7 +325,7 @@ async def catalog(
             "f_discount": discount == "1",
             "sort": sort or "",
         })
-    return templates.TemplateResponse("catalog.html", ctx)
+    return templates.TemplateResponse(request, "catalog.html", ctx)
 
 
 @app.get("/services", response_class=HTMLResponse)
@@ -318,7 +336,7 @@ async def services_page(request: Request):
         ctx["services"] = await conn.fetch(
             "SELECT s.*, c.name AS category_name FROM services s LEFT JOIN categories c ON c.id = s.category_id WHERE s.status = 'published' ORDER BY s.id DESC"
         )
-    return templates.TemplateResponse("services.html", ctx)
+    return templates.TemplateResponse(request, "services.html", ctx)
 
 
 @app.get("/product/{product_id}", response_class=HTMLResponse)
@@ -334,7 +352,7 @@ async def product_detail(request: Request, product_id: int):
             raise HTTPException(status_code=404, detail="Товар не найден.")
         reviews = await conn.fetch("SELECT * FROM reviews WHERE product_id = $1 AND is_hidden = FALSE ORDER BY id DESC", product_id)
         ctx.update({"product": product, "reviews": reviews})
-    return templates.TemplateResponse("product.html", ctx)
+    return templates.TemplateResponse(request, "product.html", ctx)
 
 
 @app.get("/cart", response_class=HTMLResponse)
@@ -342,7 +360,7 @@ async def cart_page(request: Request):
     pool = await get_pool()
     async with pool.acquire() as conn:
         ctx = await _base_ctx(request, conn)
-    return templates.TemplateResponse("cart.html", ctx)
+    return templates.TemplateResponse(request, "cart.html", ctx)
 
 
 @app.get("/checkout", response_class=HTMLResponse)
@@ -350,7 +368,7 @@ async def checkout_page(request: Request):
     pool = await get_pool()
     async with pool.acquire() as conn:
         ctx = await _base_ctx(request, conn)
-    return templates.TemplateResponse("checkout.html", ctx)
+    return templates.TemplateResponse(request, "checkout.html", ctx)
 
 
 @app.post("/pay/robokassa")
@@ -534,7 +552,7 @@ async def robokassa_success(request: Request, InvId: int | None = None):
         order = await conn.fetchrow("SELECT * FROM orders WHERE id = $1", InvId) if InvId else None
         tokens = await conn.fetch("SELECT dt.*, f.original_name FROM download_tokens dt JOIN files f ON f.id = dt.file_id WHERE dt.order_id = $1", InvId) if InvId else []
         ctx.update({"order": order, "tokens": tokens})
-    return templates.TemplateResponse("success.html", ctx)
+    return templates.TemplateResponse(request, "success.html", ctx)
 
 
 @app.get("/robokassa/fail", response_class=HTMLResponse)
@@ -543,7 +561,7 @@ async def robokassa_fail(request: Request, InvId: int | None = None):
     async with pool.acquire() as conn:
         ctx = await _base_ctx(request, conn)
         ctx["order_id"] = InvId
-    return templates.TemplateResponse("fail.html", ctx)
+    return templates.TemplateResponse(request, "fail.html", ctx)
 
 
 @app.get("/media/{file_id}")
@@ -615,7 +633,7 @@ async def profile_page(request: Request):
             "service_orders": service_orders,
             "orders": orders,
         })
-    return templates.TemplateResponse("profile.html", ctx)
+    return templates.TemplateResponse(request, "profile.html", ctx)
 
 
 @app.get("/support", response_class=HTMLResponse)
@@ -623,7 +641,7 @@ async def support_page(request: Request):
     pool = await get_pool()
     async with pool.acquire() as conn:
         ctx = await _base_ctx(request, conn)
-    return templates.TemplateResponse("support.html", ctx)
+    return templates.TemplateResponse(request, "support.html", ctx)
 
 
 @app.post("/support")
@@ -673,7 +691,7 @@ async def legal_page(request: Request, slug: str):
     async with pool.acquire() as conn:
         ctx = await _base_ctx(request, conn)
         ctx.update({"doc_slug": slug, "doc_title": title, "doc_summary": summary})
-    return templates.TemplateResponse("legal.html", ctx)
+    return templates.TemplateResponse(request, "legal.html", ctx)
 
 
 # ===========================================================================
@@ -729,7 +747,7 @@ async def ad_detail(request: Request, ad_id: int):
             "is_fav": is_fav,
             "is_owner": bool(uid and uid == ad["seller_id"]),
         })
-    return templates.TemplateResponse("ad.html", ctx)
+    return templates.TemplateResponse(request, "ad.html", ctx)
 
 
 @app.get("/sell", response_class=HTMLResponse)
@@ -737,7 +755,7 @@ async def sell_form(request: Request):
     pool = await get_pool()
     async with pool.acquire() as conn:
         ctx = await _base_ctx(request, conn)
-    return templates.TemplateResponse("sell.html", ctx)
+    return templates.TemplateResponse(request, "sell.html", ctx)
 
 
 @app.post("/sell")
@@ -929,7 +947,7 @@ async def favorites_page(request: Request):
             )
         ctx["ads"] = ads
         ctx["fav_ids"] = {a["id"] for a in ads}
-    return templates.TemplateResponse("favorites.html", ctx)
+    return templates.TemplateResponse(request, "favorites.html", ctx)
 
 
 @app.post("/api/reports")
@@ -989,7 +1007,7 @@ async def chats_page(request: Request):
                 uid,
             )
         ctx["chat_rows"] = chat_rows
-    return templates.TemplateResponse("chats.html", ctx)
+    return templates.TemplateResponse(request, "chats.html", ctx)
 
 
 @app.get("/chat/{chat_id}", response_class=HTMLResponse)
@@ -1021,7 +1039,7 @@ async def chat_room(request: Request, chat_id: int):
             chat_id,
         )
         ctx.update({"chat": chat, "msgs": msgs, "my_id": uid})
-    return templates.TemplateResponse("chat.html", ctx)
+    return templates.TemplateResponse(request, "chat.html", ctx)
 
 
 @app.post("/chat/{chat_id}/send")

@@ -1,0 +1,46 @@
+{# Переиспользуемая карточка объявления. ad — строка ADS_SELECT, fav_ids — set id избранного (опц.) #}
+{% macro ad_card(ad, fav_ids=None) %}
+<article class="ad-card">
+  <a href="/ad/{{ ad.id }}" class="ad-media">
+    {% set imgs = ad.images | imgs %}
+    {% if imgs %}
+      <img src="/media/{{ imgs[0] }}" alt="{{ ad.title }}" loading="lazy">
+    {% elif ad.game_image %}
+      <img src="/media/{{ ad.game_image }}" alt="{{ ad.game_name or ad.title }}" loading="lazy">
+    {% else %}
+      <span class="media-fallback">{{ ad.game_name or ad.title }}</span>
+    {% endif %}
+    <span class="ad-badges">
+      {% if ad.promoted_until %}<span class="badge badge-vip">VIP</span>{% endif %}
+      {% if ad.is_autodelivery %}<span class="badge badge-auto">Автовыдача</span>{% endif %}
+      {% if ad.has_discount %}<span class="badge badge-disc">-{{ ((ad.old_price_rub - ad.price_rub) / ad.old_price_rub * 100) | round(0, 'floor') | int }}%</span>{% endif %}
+    </span>
+    {% if is_logged_in %}
+    <button type="button"
+            class="fav-toggle {% if fav_ids and ad.id in fav_ids %}active{% endif %}"
+            data-ad-id="{{ ad.id }}"
+            title="В избранное"
+            onclick="toggleFavorite({{ ad.id }}, this);return false;">★</button>
+    {% endif %}
+  </a>
+  <div class="ad-body">
+    <div class="ad-meta">
+      {% if ad.game_name %}<span class="tag">{{ ad.game_name }}</span>{% endif %}
+      {% if ad.category_name %}<span class="tag tag-dim">{{ ad.category_name }}</span>{% endif %}
+      {% if ad.city %}<span class="tag tag-dim">{{ ad.city }}</span>{% endif %}
+    </div>
+    <h3 class="ad-title"><a href="/ad/{{ ad.id }}">{{ ad.title }}</a></h3>
+    <div class="ad-foot">
+      <div class="ad-price">
+        <strong class="price">{{ '%.0f'|format(ad.price_rub) }} ₽</strong>
+        {% if ad.has_discount %}<s class="price-old">{{ '%.0f'|format(ad.old_price_rub) }} ₽</s>{% endif %}
+      </div>
+      <div class="ad-seller">
+        <span>{{ ad.seller_name or 'Продавец' }}</span>
+        {% if ad.seller_verified %}<span class="verified" title="Проверенный продавец">✔</span>{% endif %}
+        {% if ad.seller_reviews %}<span class="meta">★ {{ '%.1f'|format(ad.seller_rating) }} ({{ ad.seller_reviews }})</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</article>
+{% endmacro %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "partials/ad_card.html" import ad_card with context %}
+{% block title %}Избранное — {{ design.brand_name or 'ARTIKSHOP' }}{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="section-head">
+    <h1>Избранное</h1>
+    <span class="meta">{{ ads|length }} объявлений</span>
+  </div>
+  {% if not is_logged_in %}
+  <div class="panel pad empty">
+    <h3>Нужно войти</h3>
+    <p class="muted">Войдите через Telegram, чтобы сохранять объявления в избранное.</p>
+    <a href="/login" class="btn-chrome btn-sm">Войти</a>
+  </div>
+  {% elif ads %}
+  <div class="ads-grid">
+    {% for ad in ads %}{{ ad_card(ad, fav_ids) }}{% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty">
+    <h3>В избранном пусто</h3>
+    <p class="muted">Нажимайте ★ на карточках, чтобы вернуться к ним позже.</p>
+    <a href="/catalog" class="btn-chrome btn-sm">Перейти в каталог</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

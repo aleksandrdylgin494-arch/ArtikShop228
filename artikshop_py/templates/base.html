@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>{% block title %}{{ design.brand_name or 'ARTIKSHOP' }} — Премиальный цифровой магазин{% endblock %}</title>
+  <title>{% block title %}{{ design.brand_name or 'ARTIKSHOP' }} — доска объявлений и каталог игр{% endblock %}</title>
+  <meta name="description" content="ARTIKSHOP — доска объявлений и каталог игр/товаров. Покупайте и продавайте аккаунты, подписки, услуги.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap">
   <link rel="stylesheet" href="/static/css/style.css">
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header class="topbar">
@@ -15,16 +17,36 @@
         <img src="/static/icons/crown.svg" alt="Корона" class="crown-icon">
         <span class="chrome-text">{{ design.brand_name or 'ARTIKSHOP' }}</span>
       </a>
+
+      <form class="topbar-search" method="get" action="/catalog" role="search">
+        <input type="search" name="q" value="{{ query if query is defined else '' }}" placeholder="Поиск объявлений, игр, товаров…" aria-label="Поиск">
+        <button type="submit" class="btn-chrome btn-sm">Найти</button>
+      </form>
+
       <nav class="nav-links">
-        <a href="/">Главная</a>
         <a href="/catalog">Каталог</a>
-        <a href="/services">Услуги</a>
-        <a href="/profile">Профиль</a>
-        <a href="/support">Поддержка</a>
+        <a href="/sell">Продать</a>
+        <a href="/chats" class="nav-icon" title="Чаты">💬{% if unread_chats %}<span class="nav-badge">{{ unread_chats }}</span>{% endif %}</a>
+        <a href="/favorites" class="nav-icon" title="Избранное">★{% if fav_count %}<span class="nav-badge">{{ fav_count }}</span>{% endif %}</a>
       </nav>
-      <a href="/cart" class="btn-chrome">Корзина (<span id="cart-count">0</span>)</a>
+
+      <div class="topbar-actions">
+        <a href="/favorites" class="icon-btn" title="Избранное">★{% if fav_count %}<span class="nav-badge">{{ fav_count }}</span>{% endif %}</a>
+        <a href="/chats" class="icon-btn" title="Чаты">💬{% if unread_chats %}<span class="nav-badge">{{ unread_chats }}</span>{% endif %}</a>
+        {% if is_logged_in %}
+        <a href="/profile" class="btn-ghost btn-sm">{{ current_user.name or 'Профиль' }}</a>
+        {% else %}
+        <a href="/login" class="btn-chrome">Войти</a>
+        {% endif %}
+      </div>
     </div>
   </header>
+
+  {% if banner_text and show_banner %}
+  <div class="promo-banner">
+    <div class="container">{{ banner_text }} <a href="/sell" class="link-plain">Разместить →</a></div>
+  </div>
+  {% endif %}
 
   <main class="main-wrap">
     {% block content %}{% endblock %}
@@ -36,12 +58,14 @@
         <div class="brand"><img src="/static/icons/crown.svg" alt="" class="crown-icon"><span>{{ design.brand_name or 'ARTIKSHOP' }}</span></div>
         <p class="muted">{{ design.slogan }}</p>
         <p class="muted">Самозанятый (НПД). {% if settings.seller_full_name %}{{ settings.seller_full_name }}{% endif %}{% if settings.seller_inn %} · ИНН {{ settings.seller_inn }}{% endif %}</p>
+        <p class="muted">Платформа не принимает оплату за товары и не является гарантом сделки.</p>
       </div>
       <div>
-        <h4>Магазин</h4>
+        <h4>Платформа</h4>
         <div class="footer-links">
           <a href="/catalog">Каталог</a>
-          <a href="/services">Услуги</a>
+          <a href="/sell">Разместить объявление</a>
+          <a href="/chats">Чаты</a>
           <a href="/support">Поддержка</a>
           <a href="/admin">Панель владельца</a>
         </div>
@@ -58,13 +82,19 @@
   </footer>
 
   <nav class="mobile-nav">
-    <a href="/">Главная</a>
-    <a href="/catalog">Каталог</a>
-    <a href="/profile#favorites">Избранное</a>
-    <a href="/cart">Корзина</a>
-    <a href="/profile">Профиль</a>
+    <a href="/catalog?q=" class="mn-item">Поиск</a>
+    <a href="/catalog" class="mn-item">Каталог</a>
+    <a href="/sell" class="mn-item mn-accent">Продать</a>
+    <a href="/chats" class="mn-item">Чаты{% if unread_chats %}<span class="nav-badge">{{ unread_chats }}</span>{% endif %}</a>
+    {% if is_logged_in %}
+    <a href="/profile" class="mn-item">Профиль</a>
+    {% else %}
+    <a href="/login" class="mn-item">Войти</a>
+    {% endif %}
   </nav>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

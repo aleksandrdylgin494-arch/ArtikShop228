@@ -1,25 +1,142 @@
 {% extends "base.html" %}
-{% block title %}Личный кабинет — ARTIKSHOP{% endblock %}
+{% block title %}Личный кабинет — {{ design.brand_name or 'ARTIKSHOP' }}{% endblock %}
 {% block content %}
 <section class="container section">
-  <h1>Личный кабинет</h1>
-  <form method="get" action="/profile" class="search-form" style="margin:16px 0">
-    <input type="email" name="email" value="{{ search_email }}" placeholder="Введите email из заказа" required>
-    <button type="submit" class="btn-chrome btn-sm">Показать</button>
-  </form>
-  {% if user %}
-  <div class="panel pad">
-    <h3>{{ user.name }}</h3>
-    <p class="meta">ID #{{ user.id }} · {{ user.email }} · TG: {{ user.telegram_id or 'не привязан' }}</p>
+  {% if not is_logged_in or not user %}
+  <div class="panel pad empty">
+    <h3>Нужно войти</h3>
+    <p class="muted">Войдите через Telegram, чтобы видеть свои объявления, заказы и баланс.</p>
+    <a href="/login" class="btn-chrome btn-sm">Войти</a>
   </div>
-  <div class="stack" style="margin-top:16px">
-    {% for o in orders %}
-    <div class="panel pad row">
-      <span>Заказ #{{ o.id }} · {{ o.status }} · {{ o.payment_method }}</span>
-      <strong class="price">{{ '%.0f'|format(o.total_rub) }} ₽</strong>
+  {% else %}
+
+  <div class="profile-head panel pad">
+    <div class="profile-avatar">{{ (user.name or 'A')[:1] }}</div>
+    <div class="profile-main">
+      <div class="seller-line">
+        <h1>{{ user.name or 'Пользователь' }}</h1>
+        {% if user.is_verified %}<span class="verified">✔ Проверен</span>{% endif %}
+      </div>
+      <div class="meta">★ {{ '%.1f'|format(user.rating) }} · {{ user.reviews_count }} отзывов · на ARTIKSHOP с {{ user.created_at.strftime('%m.%Y') }}</div>
+      <div class="meta">ID #{{ user.id }}{% if user.telegram_username %} · @{{ user.telegram_username }}{% endif %}</div>
     </div>
-    {% endfor %}
+    <div class="profile-balance">
+      <span class="meta">Баланс для услуг</span>
+      <strong class="price-lg">{{ '%.0f'|format(user.balance_rub) }} ₽</strong>
+      <a href="/support" class="btn-ghost btn-sm">Пополнить</a>
+    </div>
   </div>
+
+  <div class="profile-links">
+    <a href="/favorites" class="chip-tile">★ Избранное ({{ fav_count }})</a>
+    <a href="/chats" class="chip-tile">💬 Чаты ({{ unread_chats }})</a>
+    <a href="/sell" class="chip-tile">＋ Разместить</a>
+    <a href="/support" class="chip-tile">🆘 Поддержка</a>
+    <a href="/auth/logout" class="chip-tile">Выйти</a>
+  </div>
+
+  <nav class="tabs" id="profile-tabs">
+    <a href="#ads" class="tab-btn active" data-tab="ads">Мои товары</a>
+    <a href="#orders" class="tab-btn" data-tab="orders">Заказы</a>
+    <a href="#services" class="tab-btn" data-tab="services">Услуги платформы</a>
+  </nav>
+
+  <div class="tab-pane active" data-pane="ads">
+    {% if my_ads %}
+    <div class="stack">
+      {% for a in my_ads %}
+      <div class="panel pad row my-ad">
+        <div>
+          <div class="ad-meta">
+            <span class="status status-{{ a.status }}">{{ {'draft':'Черновик','moderation':'На модерации','active':'Активно','rejected':'Отклонено','sold':'Продано','archived':'В архиве'}.get(a.status, a.status) }}</span>
+            {% if a.promoted_until %}<span class="badge badge-vip">VIP</span>{% endif %}
+          </div>
+          <a href="/ad/{{ a.id }}"><strong>{{ a.title }}</strong></a>
+          <div class="meta">{{ '%.0f'|format(a.price_rub) }} ₽ · просмотров: {{ a.views }}{% if a.paid_until %} · активно до {{ a.paid_until.strftime('%d.%m.%Y') }}{% endif %}</div>
+          {% if a.reject_reason %}<div class="meta">Причина отказа: {{ a.reject_reason }}</div>{% endif %}
+        </div>
+        <div class="ad-row-actions">
+          {% if a.status in ('active', 'sold') %}
+          <form method="post" action="/api/ads/{{ a.id }}/status"><input type="hidden" name="status" value="sold"><button class="btn-ghost btn-sm">Продано</button></form>
+          {% endif %}
+          {% if a.status == 'active' %}
+          <form method="post" action="/api/ads/{{ a.id }}/status"><input type="hidden" name="status" value="archived"><button class="btn-ghost btn-sm">В архив</button></form>
+          {% endif %}
+          {% if a.status == 'archived' %}
+          <form method="post" action="/api/ads/{{ a.id }}/status"><input type="hidden" name="status" value="active"><button class="btn-ghost btn-sm">Вернуть</button></form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel empty"><p class="muted">У вас пока нет объявлений.</p><a href="/sell" class="btn-chrome btn-sm">Разместить</a></div>
+    {% endif %}
+  </div>
+
+  <div class="tab-pane" data-pane="orders">
+    {% if orders %}
+    <div class="stack">
+      {% for o in orders %}
+      <div class="panel pad row">
+        <span>Заказ #{{ o.id }} · {{ o.payment_method }} · {{ o.status }}</span>
+        <strong class="price">{{ '%.0f'|format(o.total_rub) }} ₽</strong>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel empty"><p class="muted">Заказов нет.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="tab-pane" data-pane="services">
+    {% if service_orders %}
+    <div class="stack">
+      {% for s in service_orders %}
+      <div class="panel pad row">
+        <div>
+          <strong>{{ {'listing':'Размещение объявления','promotion':'Продвижение VIP/TOP','subscription':'Подписка продавца','package':'Пакет размещений'}.get(s.service_type, s.service_type) }}</strong>
+          <div class="meta">
+            status: {{ {'pending':'ожидает оплаты','paid':'оплачено','done':'активно','cancelled':'отменено'}.get(s.status, s.status) }}
+            {% if s.ad_id %} · <a href="/ad/{{ s.ad_id }}">объявление #{{ s.ad_id }}</a>{% endif %}
+            {% if s.ends_at %} · до {{ s.ends_at.strftime('%d.%m.%Y') }}{% endif %}
+          </div>
+        </div>
+        <div class="ad-row-actions">
+          <span class="price">{{ '%.0f'|format(s.amount_rub) }} ₽</span>
+          {% if s.status == 'pending' %}
+          <a href="/pay/service/{{ s.id }}?method=robokassa" class="btn-chrome btn-sm">Оплатить</a>
+          <a href="/pay/service/{{ s.id }}?method=stars" class="btn-ghost btn-sm">Stars</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel empty"><p class="muted">Заказов услуг нет.</p></div>
+    {% endif %}
+  </div>
+
   {% endif %}
 </section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('#profile-tabs .tab-btn').forEach((tab) => {
+  tab.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelectorAll('#profile-tabs .tab-btn').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+    tab.classList.add('active');
+    const pane = document.querySelector(`.tab-pane[data-pane="${tab.dataset.tab}"]`);
+    if (pane) pane.classList.add('active');
+    history.replaceState(null, '', '#' + tab.dataset.tab);
+  });
+});
+(function openFromHash() {
+  const hash = (location.hash || '').replace('#', '');
+  const tab = document.querySelector(`#profile-tabs .tab-btn[data-tab="${hash}"]`);
+  if (tab) tab.click();
+})();
+</script>
 {% endblock %}

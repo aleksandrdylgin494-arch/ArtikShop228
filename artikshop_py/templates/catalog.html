@@ -1,44 +1,66 @@
 {% extends "base.html" %}
-{% block title %}Каталог — ARTIKSHOP{% endblock %}
+{% from "partials/ad_card.html" import ad_card with context %}
+{% block title %}Каталог объявлений — {{ design.brand_name or 'ARTIKSHOP' }}{% endblock %}
 {% block content %}
 <section class="container section">
   <div class="section-head">
-    <h1>Каталог товаров</h1>
-    <form method="get" action="/catalog" class="search-form">
-      <input type="text" name="q" value="{{ query }}" placeholder="Поиск…">
-      <button type="submit" class="btn-ghost btn-sm">Найти</button>
-    </form>
+    <h1>{% if active_game %}{% for g in games %}{% if g.slug == active_game %}{{ g.name }}{% endif %}{% endfor %}{% elif query %}Поиск: {{ query }}{% else %}Каталог объявлений{% endif %}</h1>
+    <span class="meta">{{ ads|length }} предложений</span>
   </div>
+
   <div class="filter-bar">
-    <a href="/catalog" class="filter-btn {% if not active_category %}active{% endif %}">Все</a>
+    <a href="/catalog{% if active_game %}?game={{ active_game }}{% endif %}" class="filter-btn {% if not active_category %}active{% endif %}">Все</a>
     {% for c in categories %}
-    <a href="/catalog?category={{ c.slug }}" class="filter-btn {% if active_category == c.slug %}active{% endif %}">{{ c.name }}</a>
+    <a href="/catalog?category={{ c.slug }}{% if active_game %}&game={{ active_game }}{% endif %}" class="filter-btn {% if active_category == c.slug %}active{% endif %}">{{ c.name }}</a>
     {% endfor %}
   </div>
-  {% if products %}
-  <div class="grid-3">
-    {% for p in products %}
-    <article class="card">
-      <a href="/product/{{ p.id }}" class="card-media">
-        {% if p.image_file_id %}<img src="/media/{{ p.image_file_id }}" alt="{{ p.title }}">{% else %}<span class="media-fallback">{{ p.title }}</span>{% endif %}
-      </a>
-      <div class="card-body">
-        <div class="meta">{{ p.category_name or 'Товар' }}{% if p.is_verified %} · Проверено{% endif %}</div>
-        <h3><a href="/product/{{ p.id }}">{{ p.title }}</a></h3>
-        <p class="muted">{{ p.short_description }}</p>
-        <div class="card-foot">
-          <strong class="price">{{ '%.0f'|format(p.price_rub) }} ₽</strong>
-          <button type="button" class="btn-chrome btn-sm" onclick="addToCart('product', {{ p.id }}, '{{ p.title|e }}', {{ p.price_rub }})">В корзину</button>
-        </div>
-      </div>
-    </article>
-    {% endfor %}
+
+  <form method="get" action="/catalog" class="filters-panel">
+    <label>Игра
+      <select name="game">
+        <option value="">Все игры</option>
+        {% for g in games %}
+        <option value="{{ g.slug }}" {% if active_game == g.slug %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Категория
+      <select name="category">
+        <option value="">Все категории</option>
+        {% for c in categories %}
+        <option value="{{ c.slug }}" {% if active_category == c.slug %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Цена от <input type="number" name="price_min" min="0" value="{{ price_min }}" placeholder="0"></label>
+    <label>Цена до <input type="number" name="price_max" min="0" value="{{ price_max }}" placeholder="∞"></label>
+    <label>Сортировка
+      <select name="sort">
+        <option value="" {% if not sort %}selected{% endif %}>По умолчанию</option>
+        <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Популярные</option>
+        <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Цена ↑</option>
+        <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Цена ↓</option>
+      </select>
+    </label>
+    <label class="checkbox-row"><input type="checkbox" name="autodelivery" value="1" {% if f_autodelivery %}checked{% endif %}> Автовыдача</label>
+    <label class="checkbox-row"><input type="checkbox" name="verified" value="1" {% if f_verified %}checked{% endif %}> Проверенный продавец</label>
+    <label class="checkbox-row"><input type="checkbox" name="discount" value="1" {% if f_discount %}checked{% endif %}> Со скидкой</label>
+    <input type="hidden" name="q" value="{{ query }}">
+    <div class="filters-actions">
+      <button type="submit" class="btn-chrome btn-sm">Применить</button>
+      <a href="/catalog" class="btn-ghost btn-sm">Сбросить</a>
+    </div>
+  </form>
+
+  {% if ads %}
+  <div class="ads-grid">
+    {% for ad in ads %}{{ ad_card(ad, fav_ids) }}{% endfor %}
   </div>
   {% else %}
   <div class="panel empty">
-    <h3>Каталог пока пуст</h3>
-    <p class="muted">Опубликуйте первый товар в панели владельца.</p>
-    <a href="/admin" class="btn-chrome btn-sm">Перейти в админку</a>
+    <h3>Ничего не найдено</h3>
+    <p class="muted">Попробуйте изменить фильтры или посмотрите другие категории.</p>
+    <a href="/catalog" class="btn-chrome btn-sm">Сбросить фильтры</a>
   </div>
   {% endif %}
 </section>

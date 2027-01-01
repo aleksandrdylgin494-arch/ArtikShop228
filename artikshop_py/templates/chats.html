@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Чаты — {{ design.brand_name or 'ARTIKSHOP' }}{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="section-head"><h1>Чаты</h1></div>
+  {% if not is_logged_in %}
+  <div class="panel pad empty">
+    <h3>Нужно войти</h3>
+    <p class="muted">Войдите через Telegram, чтобы общаться с продавцами и покупателями.</p>
+    <a href="/login" class="btn-chrome btn-sm">Войти</a>
+  </div>
+  {% elif chat_rows %}
+  <div class="stack">
+    {% for c in chat_rows %}
+    <a href="/chat/{{ c.id }}" class="panel pad chat-row">
+      <div class="chat-row-main">
+        <strong>{% if current_user.id == c.buyer_id %}Продавец: {{ c.seller_name or '—' }}{% else %}Покупатель: {{ c.buyer_name or '—' }}{% endif %}</strong>
+        <span class="meta">{{ c.ad_title or 'Объявление удалено' }}</span>
+        <p class="muted chat-last">{{ c.last_text or 'Нет сообщений' }}</p>
+      </div>
+      {% if c.unread %}<span class="nav-badge">{{ c.unread }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty">
+    <h3>Чатов пока нет</h3>
+    <p class="muted">Откройте объявление и напишите продавцу — чат появится здесь.</p>
+    <a href="/catalog" class="btn-chrome btn-sm">В каталог</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Чат — {{ design.brand_name or 'ARTIKSHOP' }}{% endblock %}
+{% block content %}
+<section class="container section chat-layout">
+  <div class="section-head">
+    <h1>{{ 'Продавец' if my_id == chat.buyer_id else 'Покупатель' }}: {{ (chat.seller_name if my_id == chat.buyer_id else chat.buyer_name) or '—' }}</h1>
+    {% if chat.ad_id %}<a href="/ad/{{ chat.ad_id }}" class="link-plain">{{ chat.ad_title }}</a>{% endif %}
+  </div>
+
+  {% if chat.ad_id %}
+  <div class="panel pad chat-ad">
+    <span class="meta">Обсуждается объявление</span>
+    <a href="/ad/{{ chat.ad_id }}" class="row" style="justify-content:space-between">
+      <strong>{{ chat.ad_title }}</strong>
+      <span class="price">{{ '%.0f'|format(chat.ad_price) }} ₽</span>
+    </a>
+  </div>
+  {% endif %}
+
+  <div class="chat-box" id="chat-box">
+    {% if msgs %}
+      {% for m in msgs %}
+      <div class="msg {% if m.sender_id == my_id %}msg-out{% else %}msg-in{% endif %}">
+        <div class="msg-bubble">
+          <span class="msg-text">{{ m.text }}</span>
+          <span class="msg-time">{{ m.created_at.strftime('%d.%m %H:%M') }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Сообщений пока нет. Напишите первым.</p>
+    {% endif %}
+  </div>
+
+  <form method="post" action="/chat/{{ chat.id }}/send" class="chat-form">
+    <input type="text" name="text" required maxlength="3000" placeholder="Введите сообщение…" autocomplete="off">
+    <button type="submit" class="btn-chrome">Отправить</button>
+  </form>
+
+  <div class="panel pad deal-warning">
+    <p class="muted">{{ deal_warning or deal_warning_default }}</p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>window.addEventListener('load', () => { const b = document.getElementById('chat-box'); if (b) b.scrollTop = b.scrollHeight; });</script>
+{% endblock %}

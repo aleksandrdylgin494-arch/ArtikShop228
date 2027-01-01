@@ -52,3 +52,48 @@ document.addEventListener('DOMContentLoaded', () => {
   updateCartBadge();
   renderCartPage();
 });
+
+// --- Доска объявлений: тосты, избранное, галерея, превью фото -------------
+function showToast(message) {
+  const box = document.getElementById('toast');
+  if (!box) return;
+  box.textContent = message;
+  box.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => box.classList.remove('show'), 2400);
+}
+
+async function toggleFavorite(adId, btn) {
+  try {
+    const fd = new FormData();
+    fd.append('ad_id', adId);
+    const res = await fetch('/api/favorites/toggle', { method: 'POST', credentials: 'same-origin', body: fd });
+    if (res.status === 401) { window.location.href = '/login'; return; }
+    if (!res.ok) { showToast('Не удалось обновить избранное'); return; }
+    const data = await res.json();
+    if (btn) btn.classList.toggle('active', Boolean(data.active));
+    showToast(data.active ? 'Добавлено в избранное' : 'Удалено из избранного');
+  } catch {
+    showToast('Ошибка сети');
+  }
+}
+
+function setGallery(src) {
+  const el = document.getElementById('gallery-main');
+  if (el) el.src = src;
+}
+
+function previewImages(input) {
+  const box = document.getElementById('img-preview');
+  if (!box) return;
+  box.innerHTML = '';
+  Array.from(input.files || []).slice(0, 5).forEach((file) => {
+    const url = URL.createObjectURL(file);
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = file.name;
+    img.onload = () => URL.revokeObjectURL(url);
+    box.appendChild(img);
+  });
+}
+

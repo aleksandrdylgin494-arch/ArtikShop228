@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "partials/ad_card.html" import ad_card with context %}
+{% block title %}{{ ad.title }} — {{ design.brand_name or 'ARTIKSHOP' }}{% endblock %}
+{% block content %}
+{% set imgs = ad.images | imgs %}
+<section class="container section">
+  <nav class="crumbs"><a href="/">Главная</a> / <a href="/catalog">Каталог</a>{% if ad.category_name %} / <a href="/catalog?category={{ ad.category_slug }}">{{ ad.category_name }}</a>{% endif %} / <span>{{ ad.title }}</span></nav>
+
+  {% if request.query_params.get('moderation') %}
+  <div class="alert alert-info">Объявление отправлено на модерацию. После одобрения оно появится в каталоге.</div>
+  {% endif %}
+  {% if request.query_params.get('reported') %}
+  <div class="alert alert-info">Жалоба отправлена. Спасибо, модераторы проверят объявление.</div>
+  {% endif %}
+  {% if ad.status == 'rejected' %}
+  <div class="alert">Объявление отклонено модерацией.{% if ad.reject_reason %} Причина: {{ ad.reject_reason }}{% endif %}</div>
+  {% endif %}
+
+  <div class="ad-layout">
+    <div class="ad-gallery">
+      <div class="gallery-main">
+        {% if imgs %}
+          <img id="gallery-main" src="/media/{{ imgs[0] }}" alt="{{ ad.title }}">
+        {% elif ad.game_image %}
+          <img id="gallery-main" src="/media/{{ ad.game_image }}" alt="{{ ad.game_name }}">
+        {% else %}
+          <span class="media-fallback">{{ ad.game_name or ad.title }}</span>
+        {% endif %}
+      </div>
+      {% if imgs|length > 1 %}
+      <div class="gallery-thumbs">
+        {% for img in imgs %}
+        <button type="button" class="gallery-thumb" onclick="setGallery('/media/{{ img }}')">
+          <img src="/media/{{ img }}" alt="Фото {{ loop.index }}" loading="lazy">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="ad-info">
+      <div class="ad-meta">
+        {% if ad.promoted_until %}<span class="badge badge-vip">VIP</span>{% endif %}
+        {% if ad.is_autodelivery %}<span class="badge badge-auto">Автовыдача</span>{% endif %}
+        {% if ad.is_from_store %}<span class="badge badge-store">От магазина</span>{% endif %}
+        {% if ad.game_name %}<span class="tag">{{ ad.game_name }}</span>{% endif %}
+      </div>
+      <h1>{{ ad.title }}</h1>
+      <div class="ad-price-lg">
+        <strong class="price-lg">{{ '%.0f'|format(ad.price_rub) }} ₽</strong>
+        {% if ad.has_discount %}<s class="price-old">{{ '%.0f'|format(ad.old_price_rub) }} ₽</s>{% endif %}
+      </div>
+
+      <dl class="kv">
+        {% if ad.category_name %}<dt>Категория</dt><dd>{{ ad.category_name }}</dd>{% endif %}
+        {% if ad.city %}<dt>Город</dt><dd>{{ ad.city }}</dd>{% endif %}
+        {% if ad.delivery_method %}<dt>Способ получения</dt><dd>{{ ad.delivery_method }}</dd>{% endif %}
+        <dt>В наличии</dt><dd>{{ ad.quantity }}</dd>
+        <dt>Просмотры</dt><dd>{{ ad.views }}</dd>
+      </dl>
+
+      <div class="ad-actions">
+        {% if is_owner %}
+        <a href="/profile#ads" class="btn-chrome">Управлять объявлением</a>
+        {% else %}
+        <form method="post" action="/api/chats/open">
+          <input type="hidden" name="ad_id" value="{{ ad.id }}">
+          <button type="submit" class="btn-chrome">Написать продавцу</button>
+        </form>
+        <button type="button" class="btn-ghost fav-toggle-btn {% if is_fav %}active{% endif %}" data-ad-id="{{ ad.id }}" onclick="toggleFavorite({{ ad.id }}, this)">★ В избранное</button>
+        {% endif %}
+      </div>
+
+      <div class="seller-card">
+        <div class="seller-avatar">{{ (ad.seller_name or 'A')[:1] }}</div>
+        <div>
+          <div class="seller-line">
+            <strong>{{ ad.seller_name or 'Продавец' }}</strong>
+            {% if ad.seller_verified %}<span class="verified">✔ Проверен</span>{% endif %}
+          </div>
+          <div class="meta">★ {{ '%.1f'|format(ad.seller_rating) }} · {{ ad.seller_reviews or 0 }} отзывов · на ARTIKSHOP с {{ ad.created_at.strftime('%m.%Y') }}</div>
+        </div>
+      </div>
+
+      <details class="report-box">
+        <summary>Пожаловаться на объявление</summary>
+        <form method="post" action="/api/reports" class="form-stack">
+          <input type="hidden" name="ad_id" value="{{ ad.id }}">
+          <textarea name="reason" rows="3" required minlength="5" placeholder="Опишите нарушение (мошенничество, запрещённый товар и т.п.)"></textarea>
+          <button type="submit" class="btn-ghost btn-sm">Отправить жалобу</button>
+        </form>
+      </details>
+    </div>
+  </div>
+
+  <div class="ad-columns">
+    <div class="panel pad">
+      <h3>Описание</h3>
+      <p class="prewrap">{{ ad.description or 'Описание не указано.' }}</p>
+    </div>
+    <div class="panel pad deal-warning">
+      <h3>Как проходит сделка</h3>
+      <p class="muted">{{ deal_warning or deal_warning_default }}</p>
+      <ul class="checklist">
+        <li>Обсуждайте сделку только в чате платформы.</li>
+        <li>Проверьте товар перед оплатой.</li>
+        <li>Оплата идёт напрямую продавцу — платформа не удерживает деньги.</li>
+        <li>Оставьте отзыв после сделки, чтобы помочь другим.</li>
+      </ul>
+    </div>
+  </div>
+
+  <section class="section" id="reviews">
+    <div class="section-head"><h2>Отзывы</h2></div>
+    {% if reviews %}
+    <div class="stack">
+      {% for r in reviews %}
+      <div class="panel pad review">
+        <div class="row">
+          <strong>{{ r.buyer_name or 'Покупатель' }}</strong>
+          <span class="stars">{{ '★' * r.rating }}<span class="stars-dim">{{ '★' * (5 - r.rating) }}</span></span>
+        </div>
+        <p class="muted">{{ r.text }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">Отзывов пока нет.</p>
+    {% endif %}
+
+    {% if is_logged_in and not is_owner %}
+    <form method="post" action="/api/reviews" class="panel pad form-stack" style="margin-top:16px">
+      <h3>Оставить отзыв</h3>
+      <input type="hidden" name="ad_id" value="{{ ad.id }}">
+      <label>Оценка
+        <select name="rating" required>
+          <option value="5">5 — отлично</option>
+          <option value="4">4 — хорошо</option>
+          <option value="3">3 — нормально</option>
+          <option value="2">2 — плохо</option>
+          <option value="1">1 — ужасно</option>
+        </select>
+      </label>
+      <textarea name="text" rows="3" required minlength="5" placeholder="Расскажите о сделке"></textarea>
+      <button type="submit" class="btn-chrome btn-sm">Отправить отзыв</button>
+      <span class="meta">Отзыв доступен после взаимодействия с продавцом (сделки).</span>
+    </form>
+    {% endif %}
+  </section>
+
+  {% if similar %}
+  <section class="section">
+    <div class="section-head"><h2>Похожие товары</h2></div>
+    <div class="ads-grid">
+      {% for ad in similar %}{{ ad_card(ad, fav_ids) }}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

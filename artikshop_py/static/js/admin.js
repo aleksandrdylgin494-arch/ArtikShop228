@@ -67,12 +67,14 @@ function renderTab(tab) {
     const m = adminData.metrics;
     const grid = el('div', { class: 'kpi-grid' });
     [
-      ['Выручка', `${Math.round(m.total_revenue_rub)} ₽`],
+      ['Активных объявлений', m.active_ads],
+      ['На модерации', m.moderation_queue],
+      ['Отклонённых', m.rejected_ads],
+      ['Открытых жалоб', m.open_reports],
+      ['Доход от услуг', `${Math.round(m.service_revenue_rub)} ₽`],
       ['Заказов', m.total_orders],
       ['Ожидают оплаты', m.pending_orders],
-      ['Активных товаров', m.active_products],
-      ['Открытых услуг', m.open_service_tasks],
-      ['Покупателей', m.total_buyers],
+      ['Пользователей', m.total_buyers],
       ['НПД за год', `${Math.round(m.npd_used_year_rub)} ₽`],
       ['Лимит НПД', `${Math.round(m.npd_annual_limit_rub)} ₽`],
     ].forEach(([label, val]) => {
@@ -81,6 +83,210 @@ function renderTab(tab) {
       grid.appendChild(card);
     });
     root.appendChild(grid);
+    return;
+  }
+
+  if (tab === 'moderation') {
+    const queue = adminData.ads.filter((a) => a.status === 'moderation');
+    if (queue.length === 0) {
+      root.appendChild(el('p', { class: 'muted' }, 'Очередь модерации пуста.'));
+    }
+    queue.forEach((a) => {
+      const card = el('div', { class: 'panel pad' });
+      card.appendChild(el('h3', {}, `#${a.id} ${a.title} — ${a.price_rub} ₽`));
+      card.appendChild(el('div', { class: 'meta' }, `Продавец: ${a.seller_name || '—'} · ${a.game_name || '—'} · ${a.category_name || '—'}`));
+      card.appendChild(el('p', { class: 'muted' }, a.description || 'Без описания'));
+      const reason = el('input', { placeholder: 'Причина отклонения (если нужно)' });
+      const approve = el('button', { class: 'btn-chrome btn-sm' }, 'Одобрить');
+      approve.onclick = async () => {
+        await fetch(`/admin/api/ads/${a.id}/moderate`, {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'approve', reason: '' }),
+        });
+        await loadAdminOverview();
+      };
+      const reject = el('button', { class: 'btn-ghost btn-sm' }, 'Отклонить');
+      reject.onclick = async () => {
+        await fetch(`/admin/api/ads/${a.id}/moderate`, {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'reject', reason: reason.value || 'Нарушение правил платформы.' }),
+        });
+        await loadAdminOverview();
+      };
+      const row = el('div', { class: 'row', style: 'margin-top:10px;gap:8px' });
+      row.append(reason, approve, reject);
+      card.appendChild(row);
+      root.appendChild(card);
+    });
+    return;
+  }
+
+  if (tab === 'ads') {
+    const promoteBtn = (a) => {
+      const b = el('button', { class: 'btn-ghost btn-sm' }, 'Продвинуть');
+      b.onclick = async () => {
+        const fd = new FormData();
+        fd.append('days', '30');
+        await fetch(`/admin/api/ads/${a.id}/promote`, { method: 'POST', credentials: 'same-origin', body: fd });
+        await loadAdminOverview();
+      };
+      return b;
+    };
+    const delBtn = (a) => {
+      const b = el('button', { class: 'btn-ghost btn-sm' }, 'Удалить');
+      b.onclick = async () => {
+        if (!confirm(`Удалить объявление #${a.id}?`)) return;
+        await fetch(`/admin/api/ads/${a.id}`, { method: 'DELETE', credentials: 'same-origin' });
+        await loadAdminOverview();
+      };
+      return b;
+    };
+    root.appendChild(renderTable(
+      ['ID', 'Название', 'Цена', 'Продавец', 'Игра', 'Статус', 'VIP', 'Действия'],
+      adminData.ads.map((a) => [`#${a.id}`, a.title, `${a.price_rub} ₽`, a.seller_name || '—', a.game_name || '—', a.status, a.promoted_until ? 'Да' : 'Нет', (() => { const c = el('span'); c.append(promoteBtn(a), document.createTextNode(' '), delBtn(a)); return c; })()])
+    ));
+    return;
+  }
+
+  if (tab === 'store') {
+    const form = el('form', { class: 'panel pad form-stack' });
+    form.appendChild(el('h3', {}, 'Добавить свой товар («От магазина»)'));
+    const inpTitle = el('input', { placeholder: 'Название', required: '1' });
+    const selCat = el('select');
+    selCat.appendChild(el('option', { value: '' }, 'Без категории'));
+    adminData.categories.forEach((c) => selCat.appendChild(el('option', { value: String(c.id) }, c.name)));
+    const selGame = el('select');
+    selGame.appendChild(el('option', { value: '' }, 'Без игры'));
+    adminData.games.forEach((g) => selGame.appendChild(el('option', { value: String(g.id) }, g.name)));
+    const inpPrice = el('input', { type: 'number', min: '0', placeholder: 'Цена ₽', required: '1' });
+    const inpOld = el('input', { type: 'number', min: '0', placeholder: 'Старая цена ₽' });
+    const inpDesc = el('textarea', { rows: '3', placeholder: 'Описание' });
+    const inpDelivery = el('input', { placeholder: 'Способ получения' });
+    const inpImages = el('input', { type: 'text', placeholder: 'ID файлов изображений через запятую (загрузите во вкладке «Файлы»)' });
+    const submit = el('button', { type: 'submit', class: 'btn-chrome btn-sm' }, 'Опубликовать');
+    form.append(inpTitle, selCat, selGame, inpPrice, inpOld, inpDesc, inpDelivery, inpImages, submit);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await fetch('/admin/api/ads', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: inpTitle.value,
+          category_id: selCat.value ? Number(selCat.value) : null,
+          game_id: selGame.value ? Number(selGame.value) : null,
+          price_rub: Number(inpPrice.value),
+          old_price_rub: inpOld.value ? Number(inpOld.value) : null,
+          description: inpDesc.value,
+          delivery_method: inpDelivery.value,
+          images: inpImages.value.split(',').map((s) => s.trim()).filter(Boolean),
+        }),
+      });
+      if (res.ok) await loadAdminOverview();
+      else alert('Не удалось создать товар.');
+    };
+    root.appendChild(form);
+    root.appendChild(renderTable(
+      ['ID', 'Название', 'Цена', 'Статус'],
+      adminData.ads.filter((a) => a.is_from_store).map((a) => [`#${a.id}`, a.title, `${a.price_rub} ₽`, a.status])
+    ));
+    return;
+  }
+
+  if (tab === 'games') {
+    const form = el('form', { class: 'panel pad form-stack' });
+    form.appendChild(el('h3', {}, 'Добавить игру'));
+    const inpName = el('input', { placeholder: 'Название игры', required: '1' });
+    const inpImage = el('input', { placeholder: 'ID файла картинки (загрузите во вкладке «Файлы»)' });
+    const inpSort = el('input', { type: 'number', placeholder: 'Порядок', value: '0' });
+    const submit = el('button', { type: 'submit', class: 'btn-chrome btn-sm' }, 'Добавить игру');
+    form.append(inpName, inpImage, inpSort, submit);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await fetch('/admin/api/games', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: inpName.value, image_file_id: inpImage.value || null, sort_order: Number(inpSort.value || 0), is_active: true }),
+      });
+      if (res.ok) await loadAdminOverview();
+      else alert('Не удалось добавить игру.');
+    };
+    root.appendChild(form);
+    root.appendChild(renderTable(
+      ['ID', 'Игра', 'Slug', 'Порядок', 'Активна', 'Картинка', 'Действие'],
+      adminData.games.map((g) => {
+        const del = el('button', { class: 'btn-ghost btn-sm' }, 'Удалить');
+        del.onclick = async () => {
+          if (!confirm(`Удалить игру «${g.name}»?`)) return;
+          await fetch(`/admin/api/games/${g.id}`, { method: 'DELETE', credentials: 'same-origin' });
+          await loadAdminOverview();
+        };
+        return [`#${g.id}`, g.name, g.slug, g.sort_order, g.is_active ? 'Да' : 'Нет', g.image_file_id ? 'Есть' : 'Нет', del];
+      })
+    ));
+    return;
+  }
+
+  if (tab === 'reports') {
+    root.appendChild(renderTable(
+      ['ID', 'Жалоба на', 'Причина', 'Автор', 'Статус', 'Действие'],
+      adminData.reports.map((r) => {
+        const resolve = el('button', { class: 'btn-ghost btn-sm' }, 'Решено');
+        resolve.onclick = async () => {
+          const fd = new FormData();
+          fd.append('status', 'resolved');
+          fd.append('resolution', 'Проверено модератором.');
+          await fetch(`/admin/api/reports/${r.id}`, { method: 'POST', credentials: 'same-origin', body: fd });
+          await loadAdminOverview();
+        };
+        return [`#${r.id}`, r.ad_title || `#${r.ad_id}`, r.reason, r.reporter_name || '—', r.status, resolve];
+      })
+    ));
+    return;
+  }
+
+  if (tab === 'tariffs') {
+    root.appendChild(renderTable(
+      ['Тип', 'Название', 'Цена ₽', 'Stars', 'Дней', 'Активен', 'Действие'],
+      adminData.tariffs.map((t) => {
+        const priceInput = el('input', { type: 'number', value: String(t.price_rub), style: 'width:90px' });
+        const starsInput = el('input', { type: 'number', value: String(t.price_stars), style: 'width:80px' });
+        const daysInput = el('input', { type: 'number', value: String(t.duration_days), style: 'width:70px' });
+        const save = el('button', { class: 'btn-ghost btn-sm' }, 'Сохранить');
+        save.onclick = async () => {
+          const res = await fetch('/admin/api/tariffs', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: t.type, title: t.title,
+              price_rub: Number(priceInput.value), price_stars: Number(starsInput.value),
+              duration_days: Number(daysInput.value), is_active: t.is_active,
+            }),
+          });
+          if (res.ok) await loadAdminOverview();
+          else alert('Не удалось сохранить тариф.');
+        };
+        return [t.type, t.title, priceInput, starsInput, daysInput, t.is_active ? 'Да' : 'Нет', save];
+      })
+    ));
+    return;
+  }
+
+  if (tab === 'service_orders') {
+    root.appendChild(renderTable(
+      ['ID', 'Пользователь', 'Объявление', 'Услуга', 'Сумма', 'Провайдер', 'Статус', 'Действие'],
+      adminData.service_orders.map((s) => {
+        const markDone = el('button', { class: 'btn-ghost btn-sm' }, 'Отметить done');
+        markDone.onclick = async () => {
+          const fd = new FormData();
+          fd.append('status', 'done');
+          await fetch(`/admin/api/service-orders/${s.id}/status`, { method: 'POST', credentials: 'same-origin', body: fd });
+          await loadAdminOverview();
+        };
+        return [`#${s.id}`, s.user_id || '—', s.ad_id ? `#${s.ad_id}` : '—', s.service_type, `${s.amount_rub} ₽`, s.provider, s.status, markDone];
+      })
+    ));
     return;
   }
 

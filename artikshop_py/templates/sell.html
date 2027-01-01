@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Разместить объявление — {{ design.brand_name or 'ARTIKSHOP' }}{% endblock %}
+{% block content %}
+<section class="container section sell-layout">
+  <div class="section-head"><h1>Разместить объявление</h1></div>
+
+  {% if not is_logged_in %}
+  <div class="panel pad empty">
+    <h3>Нужно войти через Telegram</h3>
+    <p class="muted">Чтобы размещать объявления, войдите в аккаунт через Telegram.</p>
+    <a href="/login" class="btn-chrome btn-sm">Войти</a>
+  </div>
+  {% else %}
+  <div class="sell-grid">
+    <form method="post" action="/sell" enctype="multipart/form-data" class="panel pad form-stack">
+      <label>Название <input type="text" name="title" required minlength="3" maxlength="140" placeholder="Например: Аккаунт PUBG Mobile, 60 уровень"></label>
+      <div class="grid-2">
+        <label>Категория
+          <select name="category_id">
+            <option value="">Не выбрана</option>
+            {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Игра
+          <select name="game_id">
+            <option value="">Не выбрана</option>
+            {% for g in games %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>Цена, ₽ <input type="number" name="price_rub" min="0" step="1" required placeholder="1000"></label>
+        <label>Старая цена, ₽ (для скидки) <input type="number" name="old_price_rub" min="0" step="1" placeholder="1500"></label>
+      </div>
+      <label>Описание <textarea name="description" rows="5" maxlength="5000" placeholder="Подробно опишите товар, условия и гарантии"></textarea></label>
+      <div class="grid-2">
+        <label>Способ получения <input type="text" name="delivery_method" placeholder="Например: ID игрока / передача в чате"></label>
+        <label>Город <input type="text" name="city" placeholder="Москва"></label>
+      </div>
+      <div class="grid-2">
+        <label>Количество <input type="number" name="quantity" min="0" max="9999" value="1"></label>
+        <label class="checkbox-row" style="align-self:end"><input type="checkbox" name="is_autodelivery" value="1"> Автовыдача</label>
+      </div>
+      <div class="grid-2">
+        <label>Контакт Telegram <input type="text" name="contact_telegram" placeholder="@username"></label>
+        <label>Телефон <input type="text" name="contact_phone" placeholder="+7..."></label>
+      </div>
+      <label>Фото (до 5, JPG/PNG/WebP)
+        <input type="file" name="images" accept="image/*" multiple onchange="previewImages(this)">
+      </label>
+      <div id="img-preview" class="img-preview"></div>
+
+      <label class="checkbox-row price-check"><input type="checkbox" name="promote" value="1"> Продвинуть на главную (VIP/TOP)</label>
+
+      <button type="submit" class="btn-chrome">Отправить на модерацию</button>
+      <p class="meta">После публикации объявление проходит модерацию. Проверьте правила: запрещены взлом, накрутка, базы данных и запрещённые товары.</p>
+    </form>
+
+    <aside class="sell-side">
+      <div class="panel pad">
+        <h3>Условия размещения</h3>
+        <ul class="price-list">
+          {% set t_listing = tariffs.get('listing') %}
+          {% set t_promo = tariffs.get('promotion') %}
+          {% set t_sub = tariffs.get('subscription') %}
+          <li><span>Размещение объявления</span><strong>{{ '%.0f'|format(t_listing.price_rub) if t_listing else 100 }} ₽ / {{ t_listing.duration_days if t_listing else 30 }} дн.</strong></li>
+          <li><span>Продвижение VIP/TOP</span><strong>{{ '%.0f'|format(t_promo.price_rub) if t_promo else 30 }} ₽ / {{ t_promo.duration_days if t_promo else 30 }} дн.</strong></li>
+          {% if t_sub %}<li><span>Подписка продавца</span><strong>{{ '%.0f'|format(t_sub.price_rub) }} ₽ / {{ t_sub.duration_days }} дн.</strong></li>{% endif %}
+        </ul>
+        <p class="meta">Оптовый лимит бесплатных размещений действует для новых объявлений. Оплата услуг платформы — через Robokassa или Telegram Stars.</p>
+      </div>
+      <div class="panel pad deal-warning">
+        <h3>Важно</h3>
+        <p class="muted">{{ deal_warning or deal_warning_default }}</p>
+      </div>
+    </aside>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

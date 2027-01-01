@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Вход — {{ design.brand_name or 'ARTIKSHOP' }}{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="panel pad empty login-card">
+    <img src="/static/icons/crown.svg" alt="" class="hero-crown" style="width:56px">
+    <h1 class="chrome-text" style="font-size:24px">ВХОД В {{ design.brand_name or 'ARTIKSHOP' }}</h1>
+    {% if is_logged_in %}
+    <p class="muted">Вы уже вошли как {{ current_user.name or 'пользователь' }}.</p>
+    <a href="/profile" class="btn-chrome">В личный кабинет</a>
+    {% else %}
+    <p class="muted">Вход выполняется через Telegram: откройте бота, нажмите «Войти на сайт» и перейдите по одноразовой ссылке.</p>
+    <ol class="steps">
+      <li>Откройте бота ARTIKSHOP в Telegram.</li>
+      <li>Отправьте команду <code>/start</code>.</li>
+      <li>Нажмите кнопку «🔑 Войти на сайт».</li>
+    </ol>
+    {% if bot_username %}
+    <a href="https://t.me/{{ bot_username }}" class="btn-chrome" target="_blank" rel="noopener">Открыть бота @{{ bot_username }}</a>
+    {% else %}
+    <p class="meta">Ссылка на бота будет опубликована в поддержке. Напишите нам: <a class="link-plain" href="/support">Поддержка</a>.</p>
+    {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
